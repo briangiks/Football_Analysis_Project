@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="VcsDirectoryMappings">
+    <mapping directory="" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/data/raw/github_sources/fpl_elo" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/data/raw/github_sources/of_champions_league" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/data/raw/github_sources/of_england" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/data/raw/github_sources/of_france" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/data/raw/github_sources/of_germany" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/data/raw/github_sources/of_italy" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/data/raw/github_sources/of_spain" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/data/raw/github_sources/transfermarkt" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/data/raw/github_sources/vaastav_fpl" vcs="Git" />
+  </component>
+</project>

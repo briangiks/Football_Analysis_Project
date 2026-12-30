@@ -1,0 +1,9 @@
+accuracy,log_loss,target,model,train_range
+0.5502645502645502,0.6830763336244982,over_2_5,logistic_regression,all_seasons
+0.5476190476190477,0.6846712231636047,over_2_5,xgboost,all_seasons
+0.5079365079365079,0.6931323502568918,btts,logistic_regression,all_seasons
+0.544973544973545,0.6843650341033936,btts,xgboost,all_seasons
+0.6216931216931217,0.6689593514003316,over_4_5_cards,logistic_regression,all_seasons
+0.6216931216931217,0.6566178798675537,over_4_5_cards,xgboost,all_seasons
+0.5026455026455027,0.7023385255047576,over_21_5_fouls,logistic_regression,all_seasons
+0.5211640211640212,0.7053282260894775,over_21_5_fouls,xgboost,all_seasons
