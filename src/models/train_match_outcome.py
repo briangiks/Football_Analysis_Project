@@ -2,8 +2,16 @@
 Train the Match Outcome Predictor, including the "all seasons vs recent era"
 training-range comparison the project plan called for, with evidence.
 
-Targets: FTR (H/D/A, the core model), over_2_5 (total goals > 2.5), btts (both
-teams to score). Built together from the start per project decision.
+Targets: FTR (H/D/A, the core model), btts (both teams to score), cards and
+fouls over/under at one fixed line each. Goals is NOT handled here anymore --
+it moved to train_count_markets.py's Negative Binomial regression, which
+supports any goal line (0.5, 1.5, 2.5, 3.5...) from one model instead of a
+classifier trained on just 2.5. Checked before removing the one here: the two
+approaches scored identically at the 2.5 line itself (accuracy 0.548 vs 0.550,
+log_loss 0.684 vs 0.683), so nothing was lost by consolidating onto the more
+general approach. Cards/fouls still use a fixed-line classifier here for H/D/A
+consistency in this script, though the same consolidation argument applies to
+them too (see train_count_markets.py, which already covers them generally).
 
 Evaluation discipline:
   - Chronological split: train strictly on past seasons, test on 2025/26 (the
@@ -59,8 +67,6 @@ def load_data() -> pd.DataFrame:
 
     df["FTHG"] = pd.to_numeric(df["FTHG"], errors="coerce")
     df["FTAG"] = pd.to_numeric(df["FTAG"], errors="coerce")
-    df["total_goals"] = df["FTHG"] + df["FTAG"]
-    df["over_2_5"] = (df["total_goals"] > 2.5).astype(int)
     df["btts"] = ((df["FTHG"] > 0) & (df["FTAG"] > 0)).astype(int)
 
     for col in ["HY", "AY", "HR", "AR", "HF", "AF"]:
@@ -150,20 +156,6 @@ def evaluate_binary_target(train_df: pd.DataFrame, test_df: pd.DataFrame,
     return {"accuracy": accuracy_score(y_test, preds), "log_loss": log_loss(y_test, proba)}
 
 
-def bookmaker_benchmark_binary(test_df: pd.DataFrame, target: str) -> dict:
-    """Over/under 2.5 goals has its own market (B365>2.5/<2.5); BTTS doesn't
-    have odds in this dataset at all, so there's no bookmaker comparison for
-    it -- report what exists rather than fabricate a baseline for the other."""
-    if target == "over_2_5" and {"B365>2.5", "B365<2.5"}.issubset(test_df.columns):
-        inv_over = 1 / test_df["B365>2.5"]
-        inv_under = 1 / test_df["B365<2.5"]
-        prob_over = inv_over / (inv_over + inv_under)
-        preds = (prob_over >= 0.5).astype(int)
-        return {"accuracy": accuracy_score(test_df[target], preds),
-                "log_loss": log_loss(test_df[target], prob_over)}
-    return None
-
-
 def main():
     df, feature_cols = load_data()
     print(f"Using {len(feature_cols)} features: {feature_cols}\n")
@@ -199,14 +191,16 @@ def main():
     results_df.to_csv(PROCESSED / "match_outcome_training_range_comparison.csv", index=False)
     print(f"\nFull comparison table -> {PROCESSED / 'match_outcome_training_range_comparison.csv'}")
 
-    # --- Goals (over/under 2.5) and BTTS, using the winning training range ---
+    # --- BTTS, cards, fouls, using the winning training range ---
+    # (Goals was here too originally -- removed; see the module docstring for
+    # why it's consolidated into train_count_markets.py instead.)
     winning_range_name = best["train_range"]
     winning_train = train_full if winning_range_name == "all_seasons" else train_recent
-    print(f"\n=== Goals (over 2.5) and BTTS, trained on the winning range ({winning_range_name}, "
+    print(f"\n=== BTTS, cards, fouls, trained on the winning range ({winning_range_name}, "
           f"n={len(winning_train)}) ===")
 
     extra_results = []
-    for target in ["over_2_5", "btts", "over_4_5_cards", "over_21_5_fouls"]:
+    for target in ["btts", "over_4_5_cards", "over_21_5_fouls"]:
         # Fouls/cards weren't tracked in the earliest seasons (same gap found
         # building matches_historical.csv back in Phase 2) -- filter NaN
         # target rows per-target rather than reuse the FTR-based dropna from
@@ -222,13 +216,8 @@ def main():
             print(f"  [{target}] dropped {dropped} training rows with no data for this "
                   f"stat (older seasons didn't track it)")
 
-        bm_binary = bookmaker_benchmark_binary(test_t, target)
-        if bm_binary:
-            print(f"  [{target}] bookmaker benchmark: accuracy={bm_binary['accuracy']:.3f}  "
-                  f"log_loss={bm_binary['log_loss']:.3f}")
-        else:
-            print(f"  [{target}] no bookmaker odds available for this market in this dataset "
-                  f"-- reporting model performance only, no market comparison")
+        print(f"  [{target}] no bookmaker odds available for this market in this dataset "
+              f"-- reporting model performance only, no market comparison")
 
         for model_name in ["logistic_regression", "xgboost"]:
             metrics = evaluate_binary_target(train_t, test_t, feature_cols, target, model_name)
@@ -238,8 +227,8 @@ def main():
                   f"log_loss={metrics['log_loss']:.3f}")
 
     extra_df = pd.DataFrame(extra_results)
-    extra_df.to_csv(PROCESSED / "match_goals_btts_results.csv", index=False)
-    print(f"\nGoals/BTTS results -> {PROCESSED / 'match_goals_btts_results.csv'}")
+    extra_df.to_csv(PROCESSED / "match_btts_cards_fouls_results.csv", index=False)
+    print(f"\nBTTS/cards/fouls results -> {PROCESSED / 'match_btts_cards_fouls_results.csv'}")
 
     return results_df, extra_df, best, bm, df, feature_cols, test_df, train_full, train_recent
 
